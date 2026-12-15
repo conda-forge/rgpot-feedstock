@@ -14,6 +14,17 @@ if defined BUILD_PREFIX (
 if defined PREFIX (
   if exist "%PREFIX%\Library\lib" set "LIB=%PREFIX%\Library\lib;%LIB%"
 )
+REM flang 21 links against its clang runtime libraries, which sit in
+REM Library\lib\clang\VERSION\lib\x86_64-pc-windows-msvc. LIB does not
+REM expand wildcards, so find the version directory with for /d.
+REM Flang objects also embed /DEFAULTLIB:clang_rt.builtins-x86_64.lib,
+REM which compiler-rt still ships in the older lib\windows layout.
+if defined BUILD_PREFIX (
+  for /d %%D in ("%BUILD_PREFIX%\Library\lib\clang\*") do (
+    if exist "%%~fD\lib\x86_64-pc-windows-msvc" set "LIB=%%~fD\lib\x86_64-pc-windows-msvc;!LIB!"
+    if exist "%%~fD\lib\windows" set "LIB=%%~fD\lib\windows;!LIB!"
+  )
+)
 if defined BUILD_PREFIX (
   if exist "%BUILD_PREFIX%\Library\bin\lib.exe" set "AR=%BUILD_PREFIX%\Library\bin\lib.exe"
 )
@@ -43,13 +54,13 @@ dumpbin /EXPORTS "%RGPOT_DLL%" > "%TEMP%\rgpot-exports.txt"
 if errorlevel 1 exit 1
 findstr CPMDPot "%TEMP%\rgpot-exports.txt" >nul
 if errorlevel 1 (
-  echo rgpot-3.dll does not export CPMDPot
+  echo rgpot-9.dll does not export CPMDPot
   type "%TEMP%\rgpot-exports.txt"
   exit 1
 )
 findstr NWChemPot "%TEMP%\rgpot-exports.txt" >nul
 if errorlevel 1 (
-  echo rgpot-3.dll does not export NWChemPot
+  echo rgpot-9.dll does not export NWChemPot
   type "%TEMP%\rgpot-exports.txt"
   exit 1
 )
