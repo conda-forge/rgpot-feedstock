@@ -54,13 +54,13 @@ dumpbin /EXPORTS "%RGPOT_DLL%" > "%TEMP%\rgpot-exports.txt"
 if errorlevel 1 exit 1
 findstr CPMDPot "%TEMP%\rgpot-exports.txt" >nul
 if errorlevel 1 (
-  echo rgpot-3.dll does not export CPMDPot
+  echo rgpot-9.dll does not export CPMDPot
   type "%TEMP%\rgpot-exports.txt"
   exit 1
 )
 findstr NWChemPot "%TEMP%\rgpot-exports.txt" >nul
 if errorlevel 1 (
-  echo rgpot-3.dll does not export NWChemPot
+  echo rgpot-9.dll does not export NWChemPot
   type "%TEMP%\rgpot-exports.txt"
   exit 1
 )
