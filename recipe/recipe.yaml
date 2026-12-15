@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: rgpot
-  version: "3.4.0"
+  version: "3.8.0"
 
 package:
   name: ${{ name }}
@@ -10,7 +10,7 @@ package:
 
 source:
   url: https://github.com/OmniPotentRPC/rgpot/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 29ebcab04647063f51ff793bad40788556a93d6e0a8b100b4f189ac00c3e134e
+  sha256: 76b81ef576e8884c7081a1aab7aec221908ccc9d806574c295d452e8fcd7a5af
   patches:
     - 0001-eigen-cmake-no-subproject-kwarg.patch
     - 0002-windows-export-cuh2-plugin.patch
