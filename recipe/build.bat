@@ -14,6 +14,14 @@ if defined BUILD_PREFIX (
 if defined PREFIX (
   if exist "%PREFIX%\Library\lib" set "LIB=%PREFIX%\Library\lib;%LIB%"
 )
+REM flang 21 links against its clang runtime libraries, which sit in
+REM Library\lib\clang\VERSION\lib\x86_64-pc-windows-msvc. LIB does not
+REM expand wildcards, so find the version directory with for /d.
+if defined BUILD_PREFIX (
+  for /d %%D in ("%BUILD_PREFIX%\Library\lib\clang\*") do (
+    if exist "%%~fD\lib\x86_64-pc-windows-msvc" set "LIB=%%~fD\lib\x86_64-pc-windows-msvc;!LIB!"
+  )
+)
 if defined BUILD_PREFIX (
   if exist "%BUILD_PREFIX%\Library\bin\lib.exe" set "AR=%BUILD_PREFIX%\Library\bin\lib.exe"
 )
