@@ -12,9 +12,7 @@ source:
   url: https://github.com/OmniPotentRPC/rgpot/archive/refs/tags/v${{ version }}.tar.gz
   sha256: 76b81ef576e8884c7081a1aab7aec221908ccc9d806574c295d452e8fcd7a5af
   patches:
-    - 0001-eigen-cmake-no-subproject-kwarg.patch
     - 0002-windows-export-cuh2-plugin.patch
-    - 0003-do-not-install-frontend-archives.patch
     - 0004-export-frontend-classes.patch
     - 0005-install-public-headers.patch
 
@@ -86,7 +84,7 @@ tests:
       - if: unix
         then:
           - pkg-config --exists rgpot
-          - pkg-config --atleast-version=3.4.0 rgpot
+          - pkg-config --atleast-version=${{ version }} rgpot
           - pkg-config --cflags rgpot | grep -q RGPOT_HAS_FORTRAN_POTS
           - test ! -e "${PREFIX}/lib/libcpmdpot.a"
           - test ! -e "${PREFIX}/lib/libnwchempot.a"
