@@ -2,6 +2,16 @@
 set -euxo pipefail
 
 # MESON_ARGS already sets -Dbuildtype=release, --prefix, and -Dlibdir.
+# The auto features that probe for libhwy, LAMMPS, GROMACS, OpenMM, nblib
+# and PLUMED are disabled, so the package does not change with whatever
+# the host environment happens to contain.
+
+if [[ "${target_platform}" == osx-* ]]; then
+  # The SDK marks floating-point std::from_chars unavailable before
+  # macOS 26. conda-forge's libcxx provides it.
+  export CXXFLAGS="${CXXFLAGS} -D_LIBCPP_DISABLE_AVAILABILITY"
+fi
+
 meson setup builddir \
   ${MESON_ARGS} \
   -Dwith_rpc=true \
@@ -10,7 +20,13 @@ meson setup builddir \
   -Dpure_lib=false \
   -Dwith_cache=false \
   -Dwith_tests=false \
-  -Dwith_examples=false
+  -Dwith_examples=false \
+  -Dwith_highway=disabled \
+  -Dwith_lammps=disabled \
+  -Dwith_gromacs=disabled \
+  -Dwith_openmm=disabled \
+  -Dwith_nblib=disabled \
+  -Dwith_plumed=disabled
 
 meson compile -C builddir -j "${CPU_COUNT:-2}"
 meson install -C builddir
