@@ -19,6 +19,6 @@ fmt:
 fortran_compiler:
 - flang
 fortran_compiler_version:
-- '19'
+- '21'
 target_platform:
 - win-64
