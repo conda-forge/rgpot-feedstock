@@ -21,7 +21,7 @@ if defined BUILD_PREFIX (
 REM Cap'n Proto RPC: WIN32_LEAN_AND_MEAN fix is in 0002-win32-capnp-lean-mean.patch
 REM (OmniPotentRPC/rgpot#61). Fortran pots enabled with ar=lib as above.
 REM MESON_ARGS already sets buildtype/prefix/libdir.
-meson setup builddir %MESON_ARGS% --native-file="%RECIPE_DIR%\win-flang-msvc.ini" -Dwith_rpc=true -Dwith_fortran_pots=enabled -Dwith_eigen=true -Dpure_lib=false -Dwith_cache=false -Dwith_tests=false -Dwith_examples=false
+meson setup builddir %MESON_ARGS% --native-file="%RECIPE_DIR%\win-flang-msvc.ini" -Dwith_rpc=true -Dwith_fortran_pots=enabled -Dwith_eigen=true -Dpure_lib=false -Dwith_cache=false -Dwith_tests=false -Dwith_examples=false -Dwith_highway=disabled -Dwith_lammps=disabled -Dwith_gromacs=disabled -Dwith_openmm=disabled -Dwith_nblib=disabled -Dwith_plumed=disabled
 REM meson reports "compiler cannot compile programs" without saying why;
 REM the reason is in its own log, which the CI transcript never shows.
 if errorlevel 1 (
@@ -35,9 +35,9 @@ if errorlevel 1 exit 1
 meson install -C builddir
 if errorlevel 1 exit 1
 
-REM The frontend classes live in rgpot-3.dll. The import library lists
+REM The frontend classes live in rgpot-9.dll. The import library lists
 REM them only when the defining objects were built dllexport.
-set "RGPOT_DLL=%PREFIX%\Library\bin\rgpot-3.dll"
+set "RGPOT_DLL=%PREFIX%\Library\bin\rgpot-9.dll"
 if not exist "%RGPOT_DLL%" exit 1
 dumpbin /EXPORTS "%RGPOT_DLL%" > "%TEMP%\rgpot-exports.txt"
 if errorlevel 1 exit 1

@@ -1,0 +1,21 @@
+diff --git a/engines/meson.build b/engines/meson.build
+index 1863a8112..c05872e54 100644
+--- a/engines/meson.build
++++ b/engines/meson.build
+@@ -26,9 +26,15 @@ engines_cxx_args = []
+ engines_rgpot_cxx = engines_rgpot
+ if host_system == 'windows'
+     engines_cxx_args = ['-DRGPOT_STATIC']
++    _engines_deps = _deps_sans_core + [vesin_dep] + fortran_rt_deps
++    if _rpc_stack
++        # The frontend archives reference the generated schema objects,
++        # which librgpot takes from ptlrpc rather than from _linkto.
++        _engines_deps += [ptlrpc_dep]
++    endif
+     engines_rgpot_cxx = declare_dependency(
+         link_with: [rgpot_core] + _linkto,
+-        dependencies: _deps_sans_core + [vesin_dep] + fortran_rt_deps,
++        dependencies: _engines_deps,
+         compile_args: engines_cxx_args,
+     )
+ endif
