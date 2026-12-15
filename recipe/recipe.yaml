@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: rgpot
-  version: "3.4.0"
+  version: "3.8.0"
 
 package:
   name: ${{ name }}
@@ -10,13 +10,12 @@ package:
 
 source:
   url: https://github.com/OmniPotentRPC/rgpot/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 29ebcab04647063f51ff793bad40788556a93d6e0a8b100b4f189ac00c3e134e
+  sha256: 76b81ef576e8884c7081a1aab7aec221908ccc9d806574c295d452e8fcd7a5af
   patches:
-    - 0001-eigen-cmake-no-subproject-kwarg.patch
     - 0002-windows-export-cuh2-plugin.patch
-    - 0003-do-not-install-frontend-archives.patch
     - 0004-export-frontend-classes.patch
     - 0005-install-public-headers.patch
+    - 0006-windows-engines-link-ptlrpc.patch
 
 build:
   number: 1
@@ -35,10 +34,16 @@ requirements:
     - capnproto
     - eigen
     - fmt
+  run:
+    # rgpot.pc lists eigen3 in Requires.private, and pkg-config resolves
+    # that for --cflags as well, so consumers need eigen3.pc.
+    - eigen
   run_exports:
-    # librgpot carries soversion 3, so the ABI is stable across the
-    # major. capnproto and fmt reach run through their own run_exports.
-    - ${{ pin_subpackage('rgpot', upper_bound='x') }}
+    # The librgpot soversion is kCxxSoversion in rgpot/abi/CxxLayout.hpp
+    # and does not follow the package version: 3 up to 3.5.0, 4 in 3.5.1,
+    # 6 in 3.6.0 and 9 in 3.8.0. Pin to the release.
+    # capnproto and fmt reach run through their own run_exports.
+    - ${{ pin_subpackage('rgpot', upper_bound='x.x.x') }}
 
 tests:
   - package_contents:
@@ -46,6 +51,7 @@ tests:
         - if: linux
           then:
             - lib/librgpot.so
+            - lib/librgpot.so.9
             - lib/pkgconfig/rgpot.pc
             - include/rgpot/Potential.hpp
             - include/rgpot/CalculatorGroup.hpp
@@ -58,6 +64,7 @@ tests:
         - if: osx
           then:
             - lib/librgpot.dylib
+            - lib/librgpot.9.dylib
             - lib/pkgconfig/rgpot.pc
             - include/rgpot/Potential.hpp
             - include/rgpot/CalculatorGroup.hpp
@@ -78,7 +85,7 @@ tests:
             - Library/include/rgpot/frontend_api.hpp
             - Library/include/rgpot/CPMDPot/CPMDPot.hpp
             - Library/include/rgpot/NWChemPot/NWChemPot.hpp
-            - Library/bin/rgpot-3.dll
+            - Library/bin/rgpot-9.dll
             - Library/lib/rgpot.lib
             - Library/bin/rgpot_cuh2.dll
             - Library/lib/rgpot_cuh2.lib
@@ -86,7 +93,7 @@ tests:
       - if: unix
         then:
           - pkg-config --exists rgpot
-          - pkg-config --atleast-version=3.4.0 rgpot
+          - pkg-config --atleast-version=${{ version }} rgpot
           - pkg-config --cflags rgpot | grep -q RGPOT_HAS_FORTRAN_POTS
           - test ! -e "${PREFIX}/lib/libcpmdpot.a"
           - test ! -e "${PREFIX}/lib/libnwchempot.a"

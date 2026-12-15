@@ -1,9 +1,11 @@
+diff --git a/CppCore/meson.build b/CppCore/meson.build
+index ddd8e732..c542b640 100644
 --- a/CppCore/meson.build
 +++ b/CppCore/meson.build
-@@ -231,7 +231,9 @@
-         ['rgpot/rpc/server.cpp'],
-         link_with: [ptlrpc, _linkto],
-         dependencies: _deps + [capnp_rpc_dep, ptlrpc_hdr_dep, vesin_dep] + fortran_rt_deps,
+@@ -1005,7 +1005,9 @@ if rpc_enabled and not get_option('with_rpc_client_only')
+             ptlrpc_hdr_dep,
+             vesin_dep,
+         ] + _mta_engine_deps + fortran_rt_deps,
 -        cpp_args: _args,
 +        # potserv links the frontend objects, so it calls the symbols
 +        # directly instead of the Windows import thunks.
@@ -11,15 +13,26 @@
          build_rpath: _metatomic_build_rpath,
          include_directories: _incdirs,
          link_language: 'cpp',
-@@ -307,6 +309,8 @@
+@@ -1022,7 +1024,7 @@ if rpc_enabled and not get_option('with_rpc_client_only')
+                 vesin_dep,
+                 _mpi_dep,
+             ] + _mta_engine_deps + fortran_rt_deps,
+-            cpp_args: _args + ['-DRGPOT_POTSERV_MPI'],
++            cpp_args: _args + ['-DRGPOT_POTSERV_MPI', '-DRGPOT_FRONTEND_STATIC'],
+             build_rpath: _metatomic_build_rpath,
+             include_directories: _incdirs,
+             link_language: 'cpp',
+@@ -1198,6 +1200,8 @@ if get_option('with_tests')
      )
      test_args = _args
      test_args += ['-DRGPOTTEST']
 +    # Frontend tests link the static objects, same as potserv.
 +    test_args += ['-DRGPOT_FRONTEND_STATIC']
-     # Client-only builds skip rgpot_core; UnitsTest still needs units.cc.
-     if get_option('with_rpc_client_only')
-         units_for_tests = static_library(
+     # Committed CBE bit goldens are the doubles of x86-64 glibc libm.
+     # Other hosts keep the tolerance checks and skip the bit comparison.
+     if host_machine.system() == 'linux' and host_machine.cpu_family() == 'x86_64'
+diff --git a/CppCore/rgpot/CPMDPot/CPMDPot.hpp b/CppCore/rgpot/CPMDPot/CPMDPot.hpp
+index 693b0861..2ec7dc15 100644
 --- a/CppCore/rgpot/CPMDPot/CPMDPot.hpp
 +++ b/CppCore/rgpot/CPMDPot/CPMDPot.hpp
 @@ -7,6 +7,7 @@
@@ -30,18 +43,28 @@
  #include "rgpot/rpc/Potentials.capnp.h"
  
  #include <cstdint>
-@@ -14,7 +15,7 @@
+@@ -14,7 +15,8 @@
  
  namespace rgpot {
  
 -class CPMDPot : public Potential<CPMDPot> {
++RGPOT_FRONTEND_WARN_PUSH
 +class RGPOT_FRONTEND_API CPMDPot : public Potential<CPMDPot> {
  public:
    CPMDPot();
    explicit CPMDPot(const ::CPMDParams::Reader &params);
+@@ -93,5 +95,6 @@ private:
+ 
+   void forceImplOrThrow(const ForceInput &in, ForceOut *out) const;
+ };
++RGPOT_FRONTEND_WARN_POP
+ 
+ } // namespace rgpot
+diff --git a/CppCore/rgpot/CPMDPot/meson.build b/CppCore/rgpot/CPMDPot/meson.build
+index a5bd0a2c..734229ca 100644
 --- a/CppCore/rgpot/CPMDPot/meson.build
 +++ b/CppCore/rgpot/CPMDPot/meson.build
-@@ -20,7 +20,10 @@
+@@ -20,7 +20,10 @@ cpmdpot = static_library(
      'cpmdpot',
      'CPMDPot.cc',
      dependencies: _deps + [cpmd_dl_dep, ptlrpc_hdr_dep],
@@ -51,11 +74,72 @@
 +    # dllexport the class again.
 +    cpp_args: _args + cpmd_frontend_cpp_args + ['-DRGPOT_FRONTEND_EXPORT'],
      include_directories: _incdirs + [cpmd_inc],
-     install: false,
- )
+     pic: true,
+     # Convenience archive. librgpot link_wholes this next to rgpot_core.
+diff --git a/CppCore/rgpot/NWChemPot/NWChemPot.hpp b/CppCore/rgpot/NWChemPot/NWChemPot.hpp
+index 4760f616..0ab37431 100644
+--- a/CppCore/rgpot/NWChemPot/NWChemPot.hpp
++++ b/CppCore/rgpot/NWChemPot/NWChemPot.hpp
+@@ -11,13 +11,15 @@
+  */
+ 
+ #include "rgpot/Potential.hpp"
++#include "rgpot/frontend_api.hpp"
+ #include "rgpot/rpc/Potentials.capnp.h"
+ 
+ #include <string>
+ 
+ namespace rgpot {
+ 
+-class NWChemPot : public Potential<NWChemPot> {
++RGPOT_FRONTEND_WARN_PUSH
++class RGPOT_FRONTEND_API NWChemPot : public Potential<NWChemPot> {
+ public:
+   NWChemPot();
+   /** Apply schema defaults, then optional Cap'n Proto NWChemParams. */
+@@ -56,5 +58,6 @@ private:
+   struct Impl;
+   Impl *impl_;
+ };
++RGPOT_FRONTEND_WARN_POP
+ 
+ } // namespace rgpot
+diff --git a/CppCore/rgpot/NWChemPot/meson.build b/CppCore/rgpot/NWChemPot/meson.build
+index 973bede8..ca1cb9bd 100644
+--- a/CppCore/rgpot/NWChemPot/meson.build
++++ b/CppCore/rgpot/NWChemPot/meson.build
+@@ -24,7 +24,10 @@ nwchempot = static_library(
+     'nwchempot',
+     'NWChemPot.cc',
+     dependencies: _deps + [nwchem_dl_dep, ptlrpc_hdr_dep],
+-    cpp_args: _args + nwchem_frontend_cpp_args,
++    # Export from this translation unit only. The dependency's
++    # compile_args stay the feature flag, so a consumer does not
++    # dllexport the class again.
++    cpp_args: _args + nwchem_frontend_cpp_args + ['-DRGPOT_FRONTEND_EXPORT'],
+     include_directories: _incdirs + [nwchem_inc],
+     pic: true,
+     # Convenience archive. librgpot link_wholes this next to rgpot_core.
+diff --git a/CppCore/rgpot/SkalaPot/meson.build b/CppCore/rgpot/SkalaPot/meson.build
+index 50f67e5d..748b9e88 100644
+--- a/CppCore/rgpot/SkalaPot/meson.build
++++ b/CppCore/rgpot/SkalaPot/meson.build
+@@ -2,7 +2,8 @@ skala = static_library(
+     'skala',
+     'SkalaPot.cc',
+     dependencies: _deps,
+-    cpp_args: _args,
++    # Links nwchempot directly, so the header must not say dllimport.
++    cpp_args: _args + ['-DRGPOT_FRONTEND_STATIC'],
+     include_directories: ['../../'],
+     link_with: [nwchempot],
+     pic: true,
+diff --git a/CppCore/rgpot/frontend_api.hpp b/CppCore/rgpot/frontend_api.hpp
+new file mode 100644
+index 00000000..25f61a90
 --- /dev/null
 +++ b/CppCore/rgpot/frontend_api.hpp
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,31 @@
 +#pragma once
 +// MIT License
 +// Copyright 2023--present rgpot developers
@@ -75,47 +159,15 @@
 +#else
 +#define RGPOT_FRONTEND_API
 +#endif
---- a/CppCore/rgpot/NWChemPot/meson.build
-+++ b/CppCore/rgpot/NWChemPot/meson.build
-@@ -24,7 +24,10 @@
-     'nwchempot',
-     'NWChemPot.cc',
-     dependencies: _deps + [nwchem_dl_dep, ptlrpc_hdr_dep],
--    cpp_args: _args + nwchem_frontend_cpp_args,
-+    # Export from this translation unit only. The dependency's
-+    # compile_args stay the feature flag, so a consumer does not
-+    # dllexport the class again.
-+    cpp_args: _args + nwchem_frontend_cpp_args + ['-DRGPOT_FRONTEND_EXPORT'],
-     include_directories: _incdirs + [nwchem_inc],
-     install: false,
- )
---- a/CppCore/rgpot/NWChemPot/NWChemPot.hpp
-+++ b/CppCore/rgpot/NWChemPot/NWChemPot.hpp
-@@ -11,13 +11,14 @@
-  */
- 
- #include "rgpot/Potential.hpp"
-+#include "rgpot/frontend_api.hpp"
- #include "rgpot/rpc/Potentials.capnp.h"
- 
- #include <string>
- 
- namespace rgpot {
- 
--class NWChemPot : public Potential<NWChemPot> {
-+class RGPOT_FRONTEND_API NWChemPot : public Potential<NWChemPot> {
- public:
-   NWChemPot();
-   /** Apply schema defaults, then optional Cap'n Proto NWChemParams. */
---- a/CppCore/rgpot/SkalaPot/meson.build
-+++ b/CppCore/rgpot/SkalaPot/meson.build
-@@ -2,7 +2,8 @@
-     'skala',
-     'SkalaPot.cc',
-     dependencies: _deps,
--    cpp_args: _args,
-+    # Links nwchempot directly, so the header must not say dllimport.
-+    cpp_args: _args + ['-DRGPOT_FRONTEND_STATIC'],
-     include_directories: ['../../'],
-     link_with: [nwchempot],
-     pic: true,
++
++// PotentialBase is header-only and the frontend holds a pimpl pointer.
++// Those are not separate exports, and MSVC warns about both on a
++// dll-interface class.
++#if defined(_MSC_VER)
++#define RGPOT_FRONTEND_WARN_PUSH                                           \
++  __pragma(warning(push)) __pragma(warning(disable : 4251 4275))
++#define RGPOT_FRONTEND_WARN_POP __pragma(warning(pop))
++#else
++#define RGPOT_FRONTEND_WARN_PUSH
++#define RGPOT_FRONTEND_WARN_POP
++#endif
