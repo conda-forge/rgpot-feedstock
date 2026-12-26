@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: rgpot
-  version: "3.8.0"
+  version: "4.0.0"
 
 package:
   name: ${{ name }}
@@ -10,7 +10,7 @@ package:
 
 source:
   url: https://github.com/OmniPotentRPC/rgpot/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 76b81ef576e8884c7081a1aab7aec221908ccc9d806574c295d452e8fcd7a5af
+  sha256: 12625a66b9fc2b96da1f2dc265fe6dea16b7b8f4911d16f729210da0bca6c321
   patches:
     - 0002-windows-export-cuh2-plugin.patch
     - 0004-export-frontend-classes.patch
@@ -18,7 +18,7 @@ source:
     - 0006-windows-engines-link-ptlrpc.patch
 
 build:
-  number: 2
+  number: 0
 
 requirements:
   build:
